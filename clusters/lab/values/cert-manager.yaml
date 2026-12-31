@@ -7,6 +7,9 @@ prometheus:
   enabled: true
   servicemonitor:
     enabled: true
+    # Keep the namespace of each certificate on its metrics. Without this
+    # every certificate appears to live in the cert-manager namespace.
+    honorLabels: true
 
 resources:
   requests: { cpu: 10m, memory: 64Mi }
