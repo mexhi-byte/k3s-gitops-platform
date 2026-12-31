@@ -41,6 +41,10 @@ metrics:
       enabled: true
     serviceMonitor:
       enabled: true
+      # Keep Traefik's own "service" label (the backend a request went to).
+      # Without this Prometheus overwrites it with the name of the metrics
+      # Service and every request looks like it went to one place.
+      honorLabels: true
 
 accessLog:
   enabled: true
