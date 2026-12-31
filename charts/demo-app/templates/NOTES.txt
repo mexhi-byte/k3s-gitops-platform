@@ -1,0 +1,6 @@
+{{ include "demo-app.name" . }} is deployed in namespace {{ .Release.Namespace }}.
+{{- if .Values.ingress.enabled }}
+Open: http{{ if .Values.ingress.clusterIssuer }}s{{ end }}://{{ .Values.ingress.host }}
+{{- else }}
+Open: kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "demo-app.name" . }} 8080:{{ .Values.service.port }}
+{{- end }}

@@ -1,0 +1,9 @@
+.DS_Store
+kubeconfig
+*.kubeconfig
+.env
+# Plain secrets never go to git. Only *.sealed.yaml files do.
+*.secret.yaml
+*.plain.yaml
+rendered/
+*.tgz

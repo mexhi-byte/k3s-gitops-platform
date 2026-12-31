@@ -1,0 +1,7 @@
+apiVersion: v2
+name: demo-app
+description: A small web service packaged the way a production service should be
+type: application
+version: 0.1.0
+# The image tag that is deployed when values do not set another one.
+appVersion: "7.1.0"

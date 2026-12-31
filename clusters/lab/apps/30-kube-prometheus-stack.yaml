@@ -1,0 +1,43 @@
+# Chart from upstream, settings from the monitoring repo, cluster details from this one.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kube-prometheus-stack
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: 96.14.1
+      helm:
+        releaseName: kube-prometheus-stack
+        valueFiles:
+          - $stack/values/kube-prometheus-stack.yaml
+          - $cluster/clusters/lab/values/kube-prometheus-stack.yaml
+    - repoURL: https://github.com/mexhi-byte/k8s-monitoring-stack.git
+      targetRevision: main
+      ref: stack
+    - repoURL: https://github.com/mexhi-byte/k3s-gitops-platform.git
+      targetRevision: main
+      ref: cluster
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 20s
+        factor: 2
+        maxDuration: 5m

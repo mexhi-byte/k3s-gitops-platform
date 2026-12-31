@@ -1,0 +1,23 @@
+replicaCount: 2
+
+ingress:
+  enabled: true
+  className: traefik
+  host: demo.lab.home.arpa
+  clusterIssuer: lab-ca
+
+config:
+  message: "Deployed by Argo CD from git"
+  color: "#1f6feb"
+
+# Created by the SealedSecret in clusters/lab/secrets.
+existingSecret: demo-app-secrets
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 4
+
+monitoring:
+  serviceMonitor: true
+  alerts: true

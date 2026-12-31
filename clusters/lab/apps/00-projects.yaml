@@ -1,0 +1,49 @@
+# Two projects, two levels of trust.
+# platform: cluster add-ons, may create cluster-wide resources.
+# workloads: applications, limited to their own namespaces and this repo.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Cluster add-ons (ingress, certificates, secrets, monitoring)
+  sourceRepos:
+    - https://github.com/mexhi-byte/k3s-gitops-platform.git
+    - https://github.com/mexhi-byte/k8s-monitoring-stack.git
+    - https://argoproj.github.io/argo-helm
+    - https://charts.jetstack.io
+    - https://traefik.github.io/charts
+    - https://bitnami.github.io/sealed-secrets
+    - https://prometheus-community.github.io/helm-charts
+    - https://grafana.github.io/helm-charts
+    - https://grafana-community.github.io/helm-charts
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "*"
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: workloads
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Applications. No cluster-wide resources, only the demo namespaces.
+  sourceRepos:
+    - https://github.com/mexhi-byte/k3s-gitops-platform.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "demo*"
+  clusterResourceWhitelist: []
+  namespaceResourceBlacklist:
+    - group: ""
+      kind: ResourceQuota
+    - group: ""
+      kind: LimitRange

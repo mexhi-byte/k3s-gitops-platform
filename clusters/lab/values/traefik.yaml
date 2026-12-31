@@ -1,0 +1,61 @@
+# Ingress controller. k3s is installed without its bundled Traefik so the
+# version and settings live here, in git, like everything else.
+deployment:
+  replicas: 2
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+ingressClass:
+  enabled: true
+  isDefaultClass: true
+
+providers:
+  kubernetesIngress:
+    enabled: true
+    # Write the load balancer address into each Ingress status, so Argo CD
+    # can tell when an Ingress is really serving.
+    publishedService:
+      enabled: true
+  kubernetesCRD:
+    enabled: true
+
+ports:
+  web:
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+          permanent: true
+
+service:
+  spec:
+    type: LoadBalancer
+
+metrics:
+  prometheus:
+    addServicesLabels: true
+    service:
+      enabled: true
+    serviceMonitor:
+      enabled: true
+
+accessLog:
+  enabled: true
+  format: json
+
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { memory: 256Mi }
+
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          topologyKey: kubernetes.io/hostname
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik

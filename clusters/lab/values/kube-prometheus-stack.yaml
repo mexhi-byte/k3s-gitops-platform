@@ -1,0 +1,23 @@
+# Only what is specific to this cluster. The stack itself is configured in
+# https://github.com/mexhi-byte/k8s-monitoring-stack (values/kube-prometheus-stack.yaml).
+
+# The CRDs are their own Application (prometheus-operator-crds), installed
+# first so every other chart can ship ServiceMonitors from the start.
+crds:
+  enabled: false
+
+grafana:
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    annotations:
+      cert-manager.io/cluster-issuer: lab-ca
+    hosts:
+      - grafana.lab.home.arpa
+    tls:
+      - secretName: grafana-tls
+        hosts:
+          - grafana.lab.home.arpa
+  grafana.ini:
+    server:
+      root_url: https://grafana.lab.home.arpa

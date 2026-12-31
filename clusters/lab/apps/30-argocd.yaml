@@ -1,0 +1,37 @@
+# Argo CD manages itself: the Helm release created by bootstrap/install.sh is
+# adopted here, so an upgrade is a one-line change in git.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  project: platform
+  sources:
+    - repoURL: https://argoproj.github.io/argo-helm
+      chart: argo-cd
+      targetRevision: 10.21.2
+      helm:
+        releaseName: argocd
+        valueFiles:
+          - $cluster/clusters/lab/values/argocd.yaml
+          - $cluster/clusters/lab/values/argocd-metrics.yaml
+    - repoURL: https://github.com/mexhi-byte/k3s-gitops-platform.git
+      targetRevision: main
+      ref: cluster
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      # Never prune here: a mistake must not delete the tool that would fix it.
+      prune: false
+      selfHeal: true
+    retry:
+      limit: 5
+      backoff:
+        duration: 20s
+        factor: 2
+        maxDuration: 5m

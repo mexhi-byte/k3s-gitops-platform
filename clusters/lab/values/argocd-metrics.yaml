@@ -1,0 +1,22 @@
+# Added on top of argocd.yaml once the Prometheus Operator CRDs exist.
+# Kept apart because the first install runs before any ServiceMonitor CRD.
+controller:
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+server:
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+repoServer:
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+applicationSet:
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true

@@ -1,0 +1,60 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  KUBECONFORM_VERSION: v0.7.0
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/setup-helm@v4
+
+      - name: Install kubeconform
+        run: |
+          curl -sSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" \
+            | sudo tar -xz -C /usr/local/bin kubeconform
+
+      - name: Lint YAML
+        run: |
+          pip install --quiet yamllint
+          yamllint .
+
+      - name: No plain Secret may be committed
+        run: |
+          if grep -rEl '^kind: Secret$' clusters bootstrap; then
+            echo "Found a plain Secret. Seal it with scripts/seal.sh." >&2
+            exit 1
+          fi
+
+      - name: Lint the demo-app chart
+        run: |
+          helm lint charts/demo-app
+          helm lint charts/demo-app -f clusters/lab/values/demo-app.yaml
+
+      - name: Validate the rendered chart against the Kubernetes API
+        run: |
+          helm template demo-app charts/demo-app -n demo \
+            -f clusters/lab/values/demo-app.yaml \
+            | kubeconform -strict -summary \
+                -schema-location default \
+                -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+
+      - name: Validate the cluster manifests (Applications, issuers, secrets)
+        run: |
+          kubeconform -strict -summary \
+            -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+            bootstrap/root-app.yaml clusters/lab/apps clusters/lab/issuers clusters/lab/secrets clusters/lab/examples
+
+      - name: Check the scripts
+        run: shellcheck bootstrap/install.sh scripts/seal.sh

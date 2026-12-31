@@ -1,0 +1,37 @@
+{{- if .Values.monitoring.alerts }}
+{{- $job := include "demo-app.name" . }}
+# The team that owns the application owns its alerts: they ship with the chart.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "demo-app.name" . }}
+  labels:
+    {{- include "demo-app.labels" . | nindent 4 }}
+spec:
+  groups:
+    - name: {{ include "demo-app.name" . }}
+      rules:
+        - alert: DemoAppHighErrorRate
+          expr: |
+            sum(rate(http_requests_total{namespace="{{ .Release.Namespace }}",job="{{ $job }}",status=~"5.."}[5m]))
+              / sum(rate(http_requests_total{namespace="{{ .Release.Namespace }}",job="{{ $job }}"}[5m])) * 100
+              > {{ .Values.monitoring.errorRateThreshold }}
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: >-
+              {{ $job }}: {{ `{{ $value | printf "%.1f" }}` }}% of requests fail
+            description: "More than {{ .Values.monitoring.errorRateThreshold }}% of requests have returned a 5xx error for 5 minutes."
+        - alert: DemoAppSlow
+          expr: |
+            histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{namespace="{{ .Release.Namespace }}",job="{{ $job }}"}[5m])))
+              > {{ .Values.monitoring.latencyThreshold }}
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              {{ $job }}: slowest 1% of requests take {{ `{{ $value | printf "%.2f" }}` }}s
+            description: "The 99th percentile response time has been above {{ .Values.monitoring.latencyThreshold }}s for 10 minutes."
+{{- end }}

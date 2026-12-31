@@ -1,0 +1,52 @@
+replicaCount: 2
+
+image:
+  repository: ghcr.io/stefanprodan/podinfo
+  # Defaults to the chart appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# Shown on the page of the application.
+config:
+  message: "Hello from demo-app"
+  color: "#34577c"
+
+# Name of an existing Secret whose keys become environment variables.
+# Leave empty when the application needs no secret.
+existingSecret: ""
+
+service:
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  host: demo.example.com
+  # cert-manager ClusterIssuer that signs the certificate. Empty means no TLS.
+  clusterIssuer: ""
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 32Mi
+  limits:
+    memory: 128Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+monitoring:
+  # Needs the Prometheus Operator CRDs.
+  serviceMonitor: false
+  alerts: false
+  # Share of 5xx answers that triggers the alert, in percent.
+  errorRateThreshold: 5
+  # 99th percentile response time that triggers the alert, in seconds.
+  latencyThreshold: 0.5
